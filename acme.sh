@@ -215,10 +215,10 @@ yellow "当前VPS本地的IP：$vpsip"
 red "当前域名解析的IP与当前VPS本地的IP不匹配！！！"
 green "建议如下："
 if [[ "$v6" == "2a09"* || "$v4" == "104.28"* ]]; then
-yellow "WARP未能自动关闭，请手动关闭！或者使用支持自动关闭与开启的甬哥WARP脚本"
 else
 yellow "1、请确保CDN小黄云关闭状态(仅限DNS)，其他域名解析网站设置同理"
 yellow "2、请检查域名解析网站设置的IP是否正确"
+yellow "3、支持CDN小黄云开启证书申请"
 fi
 exit 
 else
