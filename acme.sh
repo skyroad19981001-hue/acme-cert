@@ -41,8 +41,16 @@ ACME="$HOME_DIR/acme.sh"
 
 # 2. 签发, DNS API 模式, ECC, LE, DNS 生效只等 10 秒 (CF 传播快, 不用默认 120 秒)
 echo "签发证书: $DOMAIN"
+# 避免低级错误: 上次跑剩的 SAVED_CF_Account_ID / SAVED_CF_Token 会盖掉这次新填的
+# 先删掉旧的保存值, 再用这次填的, 签完 acme.sh 会重新保存这次的
+if [ -f "$HOME_DIR/account.conf" ]; then
+  sed -i "/^SAVED_CF_Token=/d; /^SAVED_CF_Account_ID=/d; /^SAVED_CF_Key=/d; /^SAVED_CF_Email=/d" "$HOME_DIR/account.conf"
+fi
 export CF_Token CF_Account_ID
-"$ACME" --home "$HOME_DIR" --issue --dns dns_cf -d "$DOMAIN" --keylength ec-256 --server letsencrypt --dnssleep 10
+"$ACME" --home "$HOME_DIR" --issue --dns dns_cf -d "$DOMAIN" --keylength ec-256 --server letsencrypt --dnssleep 10 --force
+# 验一下保存的账号是不是这次填的, 不是就停, 别再拿错账号去找区
+SAVED_ID="$(grep '^SAVED_CF_Account_ID=' "$HOME_DIR/account.conf" 2>/dev/null | cut -d"'" -f2)"
+[ -z "$SAVED_ID" ] || [ "$SAVED_ID" = "$CF_Account_ID" ] || { echo "账号对不上: 保存的是 $SAVED_ID, 这次填的是 $CF_Account_ID"; exit 1; }
 
 # 3. 安装到项目目录, 续期时 acme.sh 会按这个域名的记录装回同一目录, 不会串到别的项目
 echo "安装证书到 $CERT_DIR"
