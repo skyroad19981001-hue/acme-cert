@@ -148,7 +148,10 @@ ln -sfn /etc/acme.sh "$HOME/.acme.sh"
 fi
 if [[ -n $(~/.acme.sh/acme.sh -v 2>/dev/null || /etc/acme.sh/acme.sh -v 2>/dev/null) ]]; then
 green "安装acme.sh证书申请程序成功"
-bash ~/.acme.sh/acme.sh --upgrade --use-wget --auto-upgrade
+bash ~/.acme.sh/acme.sh --upgrade --auto-upgrade
+# 根因: --use-wget 会把 account.conf 里的 ACME_USE_WGET 写成 1, 强制用 wget
+# 这台上 wget 到 LE 直接卡死, curl 0.29 秒就通, 所以这里去掉 --use-wget, 并把保存值改回 0
+sed -i "s/^ACME_USE_WGET='1'/ACME_USE_WGET='0'/" "$HOME/.acme.sh/account.conf" 2>/dev/null || true
 else
 red "安装acme.sh证书申请程序失败" && exit
 fi
