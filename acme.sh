@@ -177,7 +177,14 @@ fi
 }
 
 installCA(){
-bash ~/.acme.sh/acme.sh --install-cert -d ${ym} --key-file $CERT_DIR/private.key --fullchain-file $CERT_DIR/cert.crt --ecc
+# 续期换证后必须重启对应服务加载新证: adns 项目重启 AGH, skyca 项目重启 sing-box
+if [[ "$CERT_NAME" = "adns" ]]; then
+bash ~/.acme.sh/acme.sh --install-cert -d "${ym}" --key-file $CERT_DIR/private.key --fullchain-file $CERT_DIR/cert.crt --ecc --reloadcmd "systemctl restart AdGuardHome"
+elif [[ "$CERT_NAME" = "skyca" ]]; then
+bash ~/.acme.sh/acme.sh --install-cert -d "${ym}" --key-file $CERT_DIR/private.key --fullchain-file $CERT_DIR/cert.crt --ecc --reloadcmd "systemctl restart sb"
+else
+bash ~/.acme.sh/acme.sh --install-cert -d "${ym}" --key-file $CERT_DIR/private.key --fullchain-file $CERT_DIR/cert.crt --ecc
+fi
 }
 
 checkip(){
@@ -260,9 +267,9 @@ checkacmeca
 ip1=$(echo $ym | awk '{print $1}')
 if [[ "$ym" == *" "* && "$ym" == *":"* ]]; then
 ip2=$(echo $ym | awk '{print $2}')
-bash ~/.acme.sh/acme.sh --issue -d "$ip1" -d "$ip2" --standalone -k ec-256 --server letsencrypt --cert-profile shortlived --days 3 --insecure
+bash ~/.acme.sh/acme.sh --issue -d "$ip1" -d "$ip2" --standalone -k ec-384 --server letsencrypt --cert-profile shortlived --days 3 --insecure
 else
-bash ~/.acme.sh/acme.sh --issue -d "$ym" --standalone -k ec-256 --server letsencrypt --cert-profile shortlived --days 3 --insecure
+bash ~/.acme.sh/acme.sh --issue -d "$ym" --standalone -k ec-384 --server letsencrypt --cert-profile shortlived --days 3 --insecure
 fi
 bash ~/.acme.sh/acme.sh --install-cert -d "$ip1" --key-file $CERT_DIR/private.key --fullchain-file $CERT_DIR/cert.crt --ecc
 checktls
@@ -279,10 +286,10 @@ green "已输入的域名:$ym" && sleep 1
 checkacmeca
 checkip
 if [[ $domainIP = $v4 ]]; then
-bash ~/.acme.sh/acme.sh --issue -d ${ym} --standalone -k ec-256 --server letsencrypt --insecure
+bash ~/.acme.sh/acme.sh --issue -d ${ym} --standalone -k ec-384 --server letsencrypt --insecure
 fi
 if [[ $domainIP = $v6 ]]; then
-bash ~/.acme.sh/acme.sh --issue -d ${ym} --standalone -k ec-256 --server letsencrypt --listen-v6 --insecure
+bash ~/.acme.sh/acme.sh --issue -d ${ym} --standalone -k ec-384 --server letsencrypt --listen-v6 --insecure
 fi
 installCA
 checktls
@@ -309,10 +316,10 @@ case "$cd" in
 #readp "请输入登录Cloudflare的注册邮箱地址：" CFemail
 #export CF_Email="$CFemail"
 #if [[ $domainIP = $v4 ]]; then
-#bash ~/.acme.sh/acme.sh --issue --dns dns_cf -d ${ym} -k ec-256 --server letsencrypt --insecure
+#bash ~/.acme.sh/acme.sh --issue --dns dns_cf -d ${ym} -k ec-384 --server letsencrypt --insecure
 #fi
 #if [[ $domainIP = $v6 ]]; then
-#bash ~/.acme.sh/acme.sh --issue --dns dns_cf -d ${ym} -k ec-256 --server letsencrypt --listen-v6 --insecure
+#bash ~/.acme.sh/acme.sh --issue --dns dns_cf -d ${ym} -k ec-384 --server letsencrypt --listen-v6 --insecure
 #fi
 1 )
 yellow "请选择 Cloudflare DNS API 验证方式："
@@ -336,9 +343,9 @@ sed -i "/^SAVED_CF_Token=/d; /^SAVED_CF_Account_ID=/d; /^SAVED_CF_Key=/d; /^SAVE
 fi
 # DNS API 靠 TXT 验证, 不靠 IP, 小黄云一开 domainIP 永远不等于 VPS IP, 不能拿它当条件
 if [[ $domainIP = *:* ]]; then
-bash ~/.acme.sh/acme.sh --issue --dns dns_cf -d ${ym} -k ec-256 --server letsencrypt --listen-v6 --insecure || { red "签发失败, 停在这里, 不装证书"; exit 1; }
+bash ~/.acme.sh/acme.sh --issue --dns dns_cf -d ${ym} -k ec-384 --server letsencrypt --listen-v6 --insecure || { red "签发失败, 停在这里, 不装证书"; exit 1; }
 else
-bash ~/.acme.sh/acme.sh --issue --dns dns_cf -d ${ym} -k ec-256 --server letsencrypt --insecure || { red "签发失败, 停在这里, 不装证书"; exit 1; }
+bash ~/.acme.sh/acme.sh --issue --dns dns_cf -d ${ym} -k ec-384 --server letsencrypt --insecure || { red "签发失败, 停在这里, 不装证书"; exit 1; }
 fi
 ;;
 2 )
@@ -347,9 +354,9 @@ export DP_Id="$DPID"
 readp "请复制腾讯云DNSPod的DP_Key：" DPKEY
 export DP_Key="$DPKEY"
 if [[ $domainIP = *:* ]]; then
-bash ~/.acme.sh/acme.sh --issue --dns dns_dp -d ${ym} -k ec-256 --server letsencrypt --listen-v6 --insecure || { red "签发失败, 停在这里, 不装证书"; exit 1; }
+bash ~/.acme.sh/acme.sh --issue --dns dns_dp -d ${ym} -k ec-384 --server letsencrypt --listen-v6 --insecure || { red "签发失败, 停在这里, 不装证书"; exit 1; }
 else
-bash ~/.acme.sh/acme.sh --issue --dns dns_dp -d ${ym} -k ec-256 --server letsencrypt --insecure || { red "签发失败, 停在这里, 不装证书"; exit 1; }
+bash ~/.acme.sh/acme.sh --issue --dns dns_dp -d ${ym} -k ec-384 --server letsencrypt --insecure || { red "签发失败, 停在这里, 不装证书"; exit 1; }
 fi
 ;;
 3 )
@@ -358,9 +365,9 @@ export Ali_Key="$ALKEY"
 readp "请复制阿里云Aliyun的Ali_Secret：" ALSER
 export Ali_Secret="$ALSER"
 if [[ $domainIP = *:* ]]; then
-bash ~/.acme.sh/acme.sh --issue --dns dns_ali -d ${ym} -k ec-256 --server letsencrypt --listen-v6 --insecure || { red "签发失败, 停在这里, 不装证书"; exit 1; }
+bash ~/.acme.sh/acme.sh --issue --dns dns_ali -d ${ym} -k ec-384 --server letsencrypt --listen-v6 --insecure || { red "签发失败, 停在这里, 不装证书"; exit 1; }
 else
-bash ~/.acme.sh/acme.sh --issue --dns dns_ali -d ${ym} -k ec-256 --server letsencrypt --insecure || { red "签发失败, 停在这里, 不装证书"; exit 1; }
+bash ~/.acme.sh/acme.sh --issue --dns dns_ali -d ${ym} -k ec-384 --server letsencrypt --insecure || { red "签发失败, 停在这里, 不装证书"; exit 1; }
 fi
 esac
 installCA
