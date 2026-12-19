@@ -11,7 +11,7 @@ white(){ echo -e "\033[37m\033[01m$1\033[0m";}
 readp(){ read -p "$(yellow "$1")" $2;}
 [[ $EUID -ne 0 ]] && yellow "请以root模式运行脚本" && exit
 # 证书按项目名分目录, 默认 adns -> /root/adns, HY2 老路子填 skyca -> /root/skyca
-readp "请输入证书项目名称 [默认 adns]: " CERT_NAME
+[ -n "$CERT_NAME" ] || readp "请输入证书项目名称 [默认 adns]: " CERT_NAME
 CERT_NAME="${CERT_NAME:-adns}"
 CERT_DIR="/root/${CERT_NAME}"
 export CERT_NAME CERT_DIR
